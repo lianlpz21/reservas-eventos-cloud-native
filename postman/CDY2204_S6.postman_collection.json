@@ -1,0 +1,78 @@
+{
+  "info": {
+    "name": "CDY2204 Semana 6 - Reservas de Eventos",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{"key": "token", "value": "{{accessToken}}", "type": "string"}]
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "https://<api-id>.execute-api.<region>.amazonaws.com"},
+    {"key": "accessToken", "value": ""},
+    {"key": "ticketId", "value": ""},
+    {"key": "userId", "value": "USR002"},
+    {"key": "eventId", "value": "EVT002"}
+  ],
+  "item": [
+    {
+      "name": "01 - Seguridad - sin token debe responder 401",
+      "request": {
+        "auth": {"type": "noauth"},
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tickets/event/{{eventId}}/statistics"
+      }
+    },
+    {
+      "name": "02 - Crear ticket y subir a S3",
+      "event": [{"listen":"test","script":{"exec":[
+        "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });",
+        "const json = pm.response.json();",
+        "if (json.ticketId) pm.collectionVariables.set('ticketId', json.ticketId);"
+      ]}}],
+      "request": {
+        "method": "POST",
+        "header": [{"key":"Content-Type","value":"application/json"}],
+        "body": {"mode":"raw","raw":"{\n  \"userId\": \"{{userId}}\",\n  \"userName\": \"Usuario Demo\",\n  \"eventId\": \"{{eventId}}\",\n  \"eventName\": \"Cloud Native Fest 2026\",\n  \"eventDate\": \"2026-12-20\",\n  \"price\": 35000,\n  \"status\": \"CONFIRMED\"\n}"},
+        "url": "{{baseUrl}}/api/tickets"
+      }
+    },
+    {
+      "name": "03 - Consultar por usuario",
+      "request": {"method":"GET","url":"{{baseUrl}}/api/tickets/user/{{userId}}"}
+    },
+    {
+      "name": "04 - Consultar por evento",
+      "request": {"method":"GET","url":"{{baseUrl}}/api/tickets/event/{{eventId}}"}
+    },
+    {
+      "name": "05 - Descargar ticket específico",
+      "request": {"method":"GET","url":"{{baseUrl}}/api/tickets/{{ticketId}}/download"}
+    },
+    {
+      "name": "06 - Descargar tickets por usuario (ZIP)",
+      "request": {"method":"GET","url":"{{baseUrl}}/api/tickets/user/{{userId}}/download"}
+    },
+    {
+      "name": "07 - Descargar tickets por evento (ZIP)",
+      "request": {"method":"GET","url":"{{baseUrl}}/api/tickets/event/{{eventId}}/download"}
+    },
+    {
+      "name": "08 - Modificar ticket",
+      "request": {
+        "method":"PUT",
+        "header":[{"key":"Content-Type","value":"application/json"}],
+        "body":{"mode":"raw","raw":"{\n  \"userId\": \"{{userId}}\",\n  \"userName\": \"Usuario Demo\",\n  \"eventId\": \"{{eventId}}\",\n  \"eventName\": \"Cloud Native Fest 2026 - Actualizado\",\n  \"eventDate\": \"2026-12-21\",\n  \"price\": 42000,\n  \"status\": \"CONFIRMED\"\n}"},
+        "url":"{{baseUrl}}/api/tickets/{{ticketId}}"
+      }
+    },
+    {
+      "name": "09 - Estadísticas por evento",
+      "request": {"method":"GET","url":"{{baseUrl}}/api/tickets/event/{{eventId}}/statistics"}
+    },
+    {
+      "name": "10 - Eliminar ticket",
+      "request": {"method":"DELETE","url":"{{baseUrl}}/api/tickets/{{ticketId}}"}
+    }
+  ]
+}

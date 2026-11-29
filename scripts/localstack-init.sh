@@ -1,3 +1,3 @@
-#!/usr/bin/env bash
+#!/bin/sh
 set -e
-awslocal s3 mb s3://cloudnative-docs-local
+awslocal s3 mb s3://reservas-eventos-local || true

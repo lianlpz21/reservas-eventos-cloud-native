@@ -2,35 +2,41 @@ services:
   localstack:
     image: localstack/localstack:3.8
     environment:
-      - SERVICES=s3
-      - AWS_DEFAULT_REGION=us-east-1
-    ports: ["127.0.0.1:4566:4566"]
+      SERVICES: s3
+      AWS_DEFAULT_REGION: us-east-1
+    ports:
+      - "4566:4566"
     volumes:
       - ./scripts/localstack-init.sh:/etc/localstack/init/ready.d/init.sh:ro
     healthcheck:
-      test: ["CMD", "bash", "-c", "awslocal s3api head-bucket --bucket cloudnative-docs-local"]
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
       interval: 5s
-      timeout: 5s
+      timeout: 3s
       retries: 20
+
   storage:
-    build:
-      context: ./storage-service
+    build: ./storage-service
     environment:
       AWS_REGION: us-east-1
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
-      S3_BUCKET: cloudnative-docs-local
+      S3_BUCKET: reservas-eventos-local
       S3_ENDPOINT: http://localstack:4566
-      EFS_PATH: /mnt/efs
-    volumes:
-      - ./.local/efs:/mnt/efs
+      AZURE_ISSUER_URI: ${AZURE_ISSUER_URI}
+      AZURE_AUDIENCE: ${AZURE_AUDIENCE}
     depends_on:
       localstack:
         condition: service_healthy
+    ports:
+      - "8081:8081"
+
   documents:
-    build:
-      context: ./document-service
-    ports: ["127.0.0.1:8080:8080"]
+    build: ./document-service
     environment:
-      STORAGE_SERVICE_URL: http://storage:8081
-    depends_on: [storage]
+      STORAGE_BASE_URL: http://storage:8081
+      AZURE_ISSUER_URI: ${AZURE_ISSUER_URI}
+      AZURE_AUDIENCE: ${AZURE_AUDIENCE}
+    depends_on:
+      - storage
+    ports:
+      - "8080:8080"

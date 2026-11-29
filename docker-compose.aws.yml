@@ -1,28 +1,26 @@
 services:
-
-  storage-service:
-    image: ${DOCKERHUB_USER}/cloudnative-storage:${IMAGE_TAG}
+  storage:
+    image: ${DOCKERHUB_USER}/cloudnative-storage:${IMAGE_TAG:-latest}
     container_name: cloudnative-storage
-    environment:
-      S3_BUCKET: ${S3_BUCKET}
-      AWS_REGION: ${AWS_REGION}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
-      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN}
-      EFS_PATH: /mnt/efs
-    volumes:
-      - /mnt/efs:/mnt/efs
-    expose:
-      - "8081"
     restart: unless-stopped
-
-  document-service:
-    image: ${DOCKERHUB_USER}/cloudnative-documents:${IMAGE_TAG}
-    container_name: cloudnative-documents
     environment:
-      STORAGE_SERVICE_URL: http://storage-service:8081
+      AWS_REGION: ${AWS_REGION}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      S3_BUCKET: ${S3_BUCKET}
+      AZURE_ISSUER_URI: ${AZURE_ISSUER_URI}
+      AZURE_AUDIENCE: ${AZURE_AUDIENCE}
+
+  documents:
+    image: ${DOCKERHUB_USER}/cloudnative-documents:${IMAGE_TAG:-latest}
+    container_name: cloudnative-documents
+    restart: unless-stopped
+    environment:
+      STORAGE_BASE_URL: http://storage:8081
+      AZURE_ISSUER_URI: ${AZURE_ISSUER_URI}
+      AZURE_AUDIENCE: ${AZURE_AUDIENCE}
+    depends_on:
+      - storage
     ports:
       - "8080:8080"
-    depends_on:
-      - storage-service
-    restart: unless-stopped
